@@ -26,26 +26,16 @@ TRANSCRIPT = "Tomoka Relay Transcript"
 JOURNAL = "Tomoka-Relay-journal.md"
 
 
-def act_append_output(name, uid, output_name):
-    return {
-        "WFWorkflowActionIdentifier": "is.workflow.actions.appendvariable",
-        "WFWorkflowActionParameters": {
-            "WFVariableName": name,
-            "WFInput": attachment(uid, output_name),
-        },
-    }
-
-
 def build():
     L = Locale("ja")
 
     (
         q, draft_prompt, gpt, seed, reviewer_count,
         empty, current_packet, reviewer_name, review_prompt,
-        review_clip, review_answer, labeled_review,
+        review_clip, review_answer, labeled_review, updated_packet,
         final_packet, final_prompt, claude_final,
         date, journal_entry,
-    ) = (new_uuid() for _ in range(17))
+    ) = (new_uuid() for _ in range(18))
     loop = new_uuid()
 
     actions = [
@@ -127,7 +117,17 @@ def build():
             ),
             labeled_review,
         ),
-        act_append_output(TRANSCRIPT, labeled_review, "Text"),
+        act_text(
+            text_token(
+                "{CURRENT}{REVIEW}",
+                {
+                    "CURRENT": (current_packet, "Variable"),
+                    "REVIEW": (labeled_review, "Text"),
+                },
+            ),
+            updated_packet,
+        ),
+        act_set_variable(TRANSCRIPT, updated_packet, "Text"),
         repeat_close(loop),
 
         # Final evaluator sees the original and the complete review lineage.
